@@ -25,29 +25,35 @@ def train_xgboost_model(X_train, y_train):
 import numpy as np
 from sklearn.metrics import f1_score
 
-def find_best_threshold(model, X_val, y_val):
 
-    # Get probability predictions
+import numpy as np
+from sklearn.metrics import f1_score
+
+
+def find_best_threshold(model, X_val, y_val):
+    """Finds the threshold that maximizes validation F1-score."""
+
     y_probs = model.predict_proba(X_val)[:, 1]
 
-    best_threshold = 0.5
-    best_f1 = 0
+    best_threshold = 0.50
+    best_f1 = -1
 
-    # Test different thresholds
     for threshold in np.arange(0.10, 0.91, 0.01):
 
         y_pred = (y_probs > threshold).astype(int)
 
-        score = f1_score(y_val, y_pred)
+        score = f1_score(y_val, y_pred, zero_division=0)
 
         if score > best_f1:
             best_f1 = score
             best_threshold = threshold
 
+    print("\n--- THRESHOLD OPTIMIZATION ---")
     print(f"Best threshold: {best_threshold:.2f}")
-    print(f"Best F1-score: {best_f1:.4f}")
+    print(f"Best validation F1-score: {best_f1:.4f}")
 
     return best_threshold
+
 def evaluate_model(model, X_test, y_test, threshold=0.60):
     """Evaluates the model using a custom probability threshold."""
 
