@@ -1,7 +1,8 @@
 from xgboost import XGBClassifier
 from sklearn.metrics import classification_report, accuracy_score, confusion_matrix
 
-
+from sklearn.metrics import f1_score
+import numpy as np
 def train_xgboost_model(X_train, y_train):
     """Initializes and trains the XGBoost classifier."""
 
@@ -21,7 +22,32 @@ def train_xgboost_model(X_train, y_train):
 
     return model
 
+import numpy as np
+from sklearn.metrics import f1_score
 
+def find_best_threshold(model, X_val, y_val):
+
+    # Get probability predictions
+    y_probs = model.predict_proba(X_val)[:, 1]
+
+    best_threshold = 0.5
+    best_f1 = 0
+
+    # Test different thresholds
+    for threshold in np.arange(0.10, 0.91, 0.01):
+
+        y_pred = (y_probs > threshold).astype(int)
+
+        score = f1_score(y_val, y_pred)
+
+        if score > best_f1:
+            best_f1 = score
+            best_threshold = threshold
+
+    print(f"Best threshold: {best_threshold:.2f}")
+    print(f"Best F1-score: {best_f1:.4f}")
+
+    return best_threshold
 def evaluate_model(model, X_test, y_test, threshold=0.60):
     """Evaluates the model using a custom probability threshold."""
 
