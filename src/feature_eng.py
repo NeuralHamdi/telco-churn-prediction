@@ -18,26 +18,50 @@ def engineer_features(df):
     return df
 
 
-def prepare_and_scale_data(df, target_col='Churn'):
-    """Splits the data, balances it with SMOTE, and scales the features."""
 
-    # 1. Separate features (X) and target (y)
+def prepare_and_scale_data(df, target_col='Churn'):
+    """Splits data into train, validation and test sets."""
+
+    # 1. Separate features and target
     X = df.drop(target_col, axis=1)
     y = df[target_col]
 
-    # 2. Split into training (80%) and testing (20%) sets
-    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+    # 2. First split: 80% train+validation, 20% test
+    X_train_val, X_test, y_train_val, y_test = train_test_split(
+        X, y,
+        test_size=0.2,
+        random_state=42,
+        stratify=y
+    )
 
-    # 3. Handle class imbalance using SMOTE (only on training data!)
-    smote = SMOTE(random_state=42)
-    X_train_smote, y_train_smote = smote.fit_resample(X_train, y_train)
+    # 3. Second split: 60% train, 20% validation
+    X_train, X_val, y_train, y_val = train_test_split(
+        X_train_val, y_train_val,
+        test_size=0.25,
+        random_state=42,
+        stratify=y_train_val
+    )
 
-    # 4. Feature Scaling (Normalize features to [0, 1] range)
+    # 4. Scale using training data only
     scaler = MinMaxScaler()
-    X_train_scaled = scaler.fit_transform(X_train_smote)
+    X_train_scaled = scaler.fit_transform(X_train)
+    X_val_scaled = scaler.transform(X_val)
     X_test_scaled = scaler.transform(X_test)
 
-    print("Data split, balanced, and scaled successfully!")
+    # 5. Apply SMOTE only to training data
+    smote = SMOTE(random_state=42)
+    X_train_smote, y_train_smote = smote.fit_resample(
+        X_train_scaled, y_train
+    )
 
-    # Return all the prepared pieces needed for the model
-    return X_train_scaled, X_test_scaled, y_train_smote, y_test
+    print("Data split into Train, Validation and Test.")
+    print("SMOTE applied only to training data.")
+
+    return (
+        X_train_smote,
+        X_val_scaled,
+        X_test_scaled,
+        y_train_smote,
+        y_val,
+        y_test
+    )
